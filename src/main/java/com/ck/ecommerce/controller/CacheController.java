@@ -1,10 +1,10 @@
 package com.ck.ecommerce.controller;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,9 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ck.ecommerce.config.GoogleScriptUrlCache;
 import com.ck.ecommerce.dto.ApiResponse;
-import com.ck.ecommerce.dto.CategoryCacheDto;
-import com.ck.ecommerce.service.CategoryCacheService;
-import com.ck.ecommerce.service.impl.SellerStatusCacheService;
+import com.ck.ecommerce.dto.SellerDetailsCacheDto;
+import com.ck.ecommerce.service.SellerDetailsCacheService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,8 +23,7 @@ import lombok.RequiredArgsConstructor;
 public class CacheController {
 
 	private final GoogleScriptUrlCache googleScriptUrlCache;
-	private final SellerStatusCacheService sellerStatusCacheService;
-	private final CategoryCacheService categoryCacheService;
+	private final SellerDetailsCacheService sellerDetailsCacheService;
 
 	@PostMapping("/refresh-all-config-cache")
 	public ResponseEntity<Map<String, Object>> refreshCache() {
@@ -41,58 +39,30 @@ public class CacheController {
 		return ResponseEntity.ok(response);
 	}
 
-	// Refresh all seller statuses
-	@PostMapping("/refresh-all-seller-status")
-	public ResponseEntity<ApiResponse<Integer>> refreshAllSellerStatus() {
+	// Refresh all seller details
+	@PostMapping("/refresh-all-seller-details")
+	public ResponseEntity<ApiResponse<Integer>> refreshAllSellerDetails() {
 
-		int count = sellerStatusCacheService.refreshAllSellerStatus();
+		int count = sellerDetailsCacheService.refreshAllSellerDetails();
 
-		return ResponseEntity.ok(new ApiResponse<>(true, "All seller statuses refreshed successfully", count));
+		return ResponseEntity.ok(new ApiResponse<>(true, "All seller details cache refreshed successfully", count));
 	}
 
-	// Refresh seller status by mobile
-	@PostMapping("/refresh-seller-status/{mobile}")
-	public ResponseEntity<ApiResponse<String>> refreshSellerStatus(@PathVariable String mobile) {
+	// Refresh seller details by mobile
+	@PostMapping("/refresh-seller-details/{mobile}")
+	public ResponseEntity<ApiResponse<SellerDetailsCacheDto>> refreshSellerDetails(@PathVariable String mobile) {
 
-		boolean refreshed = sellerStatusCacheService.refreshSellerStatus(mobile);
+		SellerDetailsCacheDto details = sellerDetailsCacheService.refreshSellerDetails(mobile);
 
-		if (!refreshed) {
-			return ResponseEntity.status(404)
-					.body(new ApiResponse<>(false, "Seller not found or seller status is unavailable", null));
-		}
-
-		String status = sellerStatusCacheService.getStatusFromCache(mobile);
-
-		return ResponseEntity.ok(new ApiResponse<>(true, "Seller status refreshed successfully", status));
-	}
-	
-	@PostMapping("/refresh-all-seller-category")
-	public ResponseEntity<ApiResponse<Integer>> refreshAllSellerCategory() {
-
-	    int count = categoryCacheService.refreshAllSellerCategory();
-
-	    return ResponseEntity.ok(
-	            new ApiResponse<>(
-	                    true,
-	                    "All seller categories refreshed successfully",
-	                    count
-	            )
-	    );
+		return ResponseEntity.ok(new ApiResponse<>(true, "Seller details cache refreshed successfully", details));
 	}
 
-	@PostMapping("/refresh-seller-category/{mobile}")
-	public ResponseEntity<ApiResponse<List<CategoryCacheDto>>> refreshSellerCategory(
-	        @PathVariable String mobile) {
+	// Get seller details from cache by mobile
+	@GetMapping("/get-seller-details/{mobile}")
+	public ResponseEntity<ApiResponse<SellerDetailsCacheDto>> getSellerDetails(@PathVariable String mobile) {
 
-	    List<CategoryCacheDto> categories =
-	            categoryCacheService.refreshSellerCategory(mobile);
+		SellerDetailsCacheDto details = sellerDetailsCacheService.getSellerDetails(mobile);
 
-	    return ResponseEntity.ok(
-	            new ApiResponse<>(
-	                    true,
-	                    "Seller categories refreshed successfully",
-	                    categories
-	            )
-	    );
+		return ResponseEntity.ok(new ApiResponse<>(true, "Seller details fetched successfully", details));
 	}
 }
