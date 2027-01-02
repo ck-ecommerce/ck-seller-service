@@ -43,6 +43,7 @@ import com.ck.ecommerce.repository.SellerDetailsRepository;
 import com.ck.ecommerce.repository.SellerEnquiryRepository;
 import com.ck.ecommerce.repository.SellerMasterRepository;
 import com.ck.ecommerce.repository.SellerPaymentHistoryRepository;
+import com.ck.ecommerce.service.SellerDetailsCacheService;
 import com.ck.ecommerce.service.SellerImageUploadService;
 import com.ck.ecommerce.service.SellerPaymentNotificationService;
 import com.ck.ecommerce.service.SellerService;
@@ -69,7 +70,7 @@ public class SellerServiceImpl implements SellerService {
 	private final RestClient restClient;
 	private final ObjectMapper objectMapper;
 	private final GoogleScriptUrlCache googleScriptUrlCache;
-	private final SellerStatusCacheService sellerStatusCacheService;
+	private final SellerDetailsCacheService sellerDetailsCacheService;
 
 	@Value("${seller.payment.admin-upi-id}")
 	private String adminUpiId;
@@ -79,7 +80,7 @@ public class SellerServiceImpl implements SellerService {
 			SellerImageUploadService imageUploadService, SellerMasterRepository sellerMasterRepository,
 			SellerPaymentHistoryRepository sellerPaymentHistoryRepository,
 			SellerPaymentNotificationService sellerPaymentNotificationService, PasswordEncoder passwordEncoder,
-			RestClient restClient, ObjectMapper objectMapper, GoogleScriptUrlCache googleScriptUrlCache, SellerStatusCacheService sellerStatusCacheService) {
+			RestClient restClient, ObjectMapper objectMapper, GoogleScriptUrlCache googleScriptUrlCache, SellerDetailsCacheService sellerDetailsCacheService) {
 
 		this.sellerEnquiryRepository = sellerEnquiryRepository;
 		this.sellerDetailsRepository = sellerDetailsRepository;
@@ -92,7 +93,7 @@ public class SellerServiceImpl implements SellerService {
 		this.restClient = restClient;
 		this.objectMapper = objectMapper;
 		this.googleScriptUrlCache = googleScriptUrlCache;
-		this.sellerStatusCacheService = sellerStatusCacheService;
+		this.sellerDetailsCacheService = sellerDetailsCacheService;
 	}
 
 	// =========================================================
@@ -266,7 +267,7 @@ public class SellerServiceImpl implements SellerService {
 			seller.setSellerStatus(SellerLoginStatus.SELLER_PAYMENT_PENDING.getSellerStatus());
 
 			sellerMasterRepository.save(seller);
-			sellerStatusCacheService.refreshSellerStatus(request.getMobile());
+			sellerDetailsCacheService.refreshSellerDetails(request.getMobile());
 
 			// 10. Trigger Google Apps Script image upload
 			imageUploadService.uploadImages(mobile, request.getFull_name().trim(), personalPhoto, aadharFront,
@@ -435,7 +436,7 @@ public class SellerServiceImpl implements SellerService {
 		seller.setSellerStatus(sellerStatus);
 
 		sellerMasterRepository.save(seller);
-		sellerStatusCacheService.refreshSellerStatus(request.getMobile());
+		sellerDetailsCacheService.refreshSellerDetails(request.getMobile());
 
 		// 9. Generate payment ID
 		String paymentId = "CK" + now.format(PAYMENT_DATE_FORMAT) + String.format("%02d", SECURE_RANDOM.nextInt(100));

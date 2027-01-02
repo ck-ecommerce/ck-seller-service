@@ -1,3 +1,4 @@
+
 package com.ck.ecommerce.service.impl;
 
 import java.util.List;
@@ -12,8 +13,8 @@ import com.ck.ecommerce.entity.CategoryMaster;
 import com.ck.ecommerce.repository.CategoryMasterRepository;
 import com.ck.ecommerce.repository.ProductMasterRepository;
 import com.ck.ecommerce.repository.SellerMasterRepository;
-import com.ck.ecommerce.service.CategoryCacheService;
 import com.ck.ecommerce.service.CategoryService;
+import com.ck.ecommerce.service.SellerDetailsCacheService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,24 +23,19 @@ import lombok.RequiredArgsConstructor;
 public class CategoryServiceImpl implements CategoryService {
 
 	private final CategoryMasterRepository categoryMasterRepository;
-
 	private final ProductMasterRepository productMasterRepository;
-
 	private final SellerMasterRepository sellerMasterRepository;
-
-	private final CategoryCacheService categoryCacheService;
+	private final SellerDetailsCacheService sellerDetailsCacheService;
 
 	@Override
 	@Transactional
 	public CategoryCacheDto addCategory(AddCategoryRequest request) {
 
 		if (request == null || request.mobile() == null || request.mobile().isBlank()) {
-
 			throw new IllegalArgumentException("Seller mobile number is required");
 		}
 
 		if (request.categoryName() == null || request.categoryName().isBlank()) {
-
 			throw new IllegalArgumentException("Category name is required");
 		}
 
@@ -61,7 +57,6 @@ public class CategoryServiceImpl implements CategoryService {
 
 		// Create category
 		CategoryMaster category = new CategoryMaster();
-
 		category.setSellerMobile(mobile);
 		category.setCategoryName(categoryName);
 
@@ -69,12 +64,11 @@ public class CategoryServiceImpl implements CategoryService {
 
 		// Set flag only when adding first category
 		if (categoryCount == 0) {
-
 			sellerMasterRepository.markCategoryAdded(mobile);
 		}
 
-		// Refresh Redis for this seller
-		categoryCacheService.refreshSellerCategory(mobile);
+		// Refresh complete seller details cache
+		sellerDetailsCacheService.refreshSellerDetails(mobile);
 
 		return new CategoryCacheDto(savedCategory.getCategoryId(), savedCategory.getCategoryName());
 	}
@@ -84,7 +78,6 @@ public class CategoryServiceImpl implements CategoryService {
 	public List<CategoryCacheDto> getCategories(String mobile) {
 
 		if (mobile == null || mobile.isBlank()) {
-
 			throw new IllegalArgumentException("Seller mobile number is required");
 		}
 
@@ -93,8 +86,9 @@ public class CategoryServiceImpl implements CategoryService {
 		sellerMasterRepository.findById(sellerMobile)
 				.orElseThrow(() -> new IllegalArgumentException("Seller mobile number not found"));
 
-		// Redis first, DB fallback
-		return categoryCacheService.getSellerCategory(sellerMobile);
+		// Get complete seller details from Redis.
+		// DB fallback happens automatically on cache miss.
+		return sellerDetailsCacheService.getSellerDetails(sellerMobile).categories();
 	}
 
 	@Override
@@ -102,12 +96,10 @@ public class CategoryServiceImpl implements CategoryService {
 	public void deleteCategory(DeleteCategoryRequest request) {
 
 		if (request == null || request.mobile() == null || request.mobile().isBlank()) {
-
 			throw new IllegalArgumentException("Seller mobile number is required");
 		}
 
 		if (request.categoryId() == null) {
-
 			throw new IllegalArgumentException("Category ID is required");
 		}
 
@@ -126,7 +118,6 @@ public class CategoryServiceImpl implements CategoryService {
 
 		// Do not allow deletion of last category
 		if (categoryCount <= 1) {
-
 			throw new IllegalArgumentException("Add atleast one new category to delete this category");
 		}
 
@@ -134,7 +125,6 @@ public class CategoryServiceImpl implements CategoryService {
 		List<String> productNames = productMasterRepository.findProductNamesByCategory(mobile, request.categoryId());
 
 		if (!productNames.isEmpty()) {
-
 			throw new IllegalArgumentException("Category cannot be deleted. "
 					+ "The following products are using this category: " + String.join(", ", productNames));
 		}
@@ -142,7 +132,7 @@ public class CategoryServiceImpl implements CategoryService {
 		// Delete category
 		categoryMasterRepository.delete(category);
 
-		// Refresh Redis after deletion
-		categoryCacheService.refreshSellerCategory(mobile);
+		// Refresh complete seller details cache
+		sellerDetailsCacheService.refreshSellerDetails(mobile);
 	}
 }

@@ -40,6 +40,7 @@ import com.ck.ecommerce.repository.SellerEnquiryRepository;
 import com.ck.ecommerce.repository.SellerMasterRepository;
 import com.ck.ecommerce.repository.SellerPaymentHistoryRepository;
 import com.ck.ecommerce.service.AdminService;
+import com.ck.ecommerce.service.SellerDetailsCacheService;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -72,12 +73,12 @@ public class AdminServiceImpl implements AdminService {
 	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private final GoogleScriptUrlCache googleScriptUrlCache;
-	private final SellerStatusCacheService sellerStatusCacheService;
+	private final SellerDetailsCacheService sellerDetailsCacheService;
 
 	public AdminServiceImpl(SellerEnquiryRepository enquiryRepository, SellerMasterRepository sellerMasterRepository,
 			PasswordEncoder passwordEncoder, ApplicationEventPublisher eventPublisher,
 			SellerPaymentHistoryRepository sellerPaymentHistoryRepository, ObjectMapper objectMapper,
-			RestClient restClient, GoogleScriptUrlCache googleScriptUrlCache, SellerStatusCacheService sellerStatusCacheService) {
+			RestClient restClient, GoogleScriptUrlCache googleScriptUrlCache, SellerDetailsCacheService sellerDetailsCacheService) {
 
 		this.enquiryRepository = enquiryRepository;
 		this.sellerMasterRepository = sellerMasterRepository;
@@ -87,7 +88,7 @@ public class AdminServiceImpl implements AdminService {
 		this.objectMapper = objectMapper;
 		this.restClient = restClient;
 		this.googleScriptUrlCache = googleScriptUrlCache;
-		this.sellerStatusCacheService = sellerStatusCacheService;
+		this.sellerDetailsCacheService = sellerDetailsCacheService;
 	}
 
 	@Override
@@ -147,7 +148,7 @@ public class AdminServiceImpl implements AdminService {
 		seller.setMonthlyPayableAmount(monthlyAmount);
 		seller.setTotalPayableAmount(totalPayableAmount);
 		seller.setSellerStatus("NEW_SELLER");
-		sellerStatusCacheService.refreshSellerStatus(mobile);
+		sellerDetailsCacheService.refreshSellerDetails(mobile);
 		// 10. Save seller in database
 		SellerMaster savedSeller = sellerMasterRepository.save(seller);
 
@@ -437,7 +438,7 @@ public class AdminServiceImpl implements AdminService {
 
 		sellerMasterRepository.save(seller);
 		sellerPaymentHistoryRepository.save(history);
-		sellerStatusCacheService.refreshSellerStatus(history.getMobile());
+		sellerDetailsCacheService.refreshSellerDetails(history.getMobile());
 
 		return new ApiResponse<>(true, "Payment Approved Successfully", null);
 	}
@@ -688,7 +689,7 @@ public class AdminServiceImpl implements AdminService {
 		seller.setSellerStatus(request.getSellerStatus().getSellerStatus());
 
 		sellerMasterRepository.save(seller);
-		sellerStatusCacheService.refreshSellerStatus(request.getMobile());
+		sellerDetailsCacheService.refreshSellerDetails(request.getMobile());
 
 		return new ApiResponse<>(true, "Seller status updated successfully", null);
 	}
@@ -841,7 +842,7 @@ public class AdminServiceImpl implements AdminService {
 		seller.setSellerStatus(sellerStatus);
 		
 		sellerMasterRepository.save(seller);
-		sellerStatusCacheService.refreshSellerStatus(seller.getMobile());
+		sellerDetailsCacheService.refreshSellerDetails(seller.getMobile());
 
 
 		SellerPaymentRejectionResponse data = new SellerPaymentRejectionResponse(payment.getPaymentId(),
